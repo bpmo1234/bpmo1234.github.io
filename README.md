@@ -8,7 +8,7 @@ host (network telemetry is off by default); just make sure `elfldr.elf` is
 served at the site root.
 
 On the first successful online load, ElNino caches the page, scripts, logo,
-`elfldr.elf`, and payloads. Later launches can open the same address while
+`elfldr.elf`, and every payload listed in `payloads/manifest.json`. Later launches can open the same address while
 offline and will run from the local cache. The page must be opened online once
 for the cache to be created.
 

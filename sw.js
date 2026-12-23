@@ -1,4 +1,10 @@
-const CACHE_NAME = 'elnino-offline-v1';
+const CACHE_NAME = 'elnino-offline-v2';
+
+const FALLBACK_PAYLOAD_URLS = [
+  './payloads/pldmgr_v0.6.6.elf',
+  './payloads/nexHEN-PS5.elf',
+  './payloads/kstuff-14.00.elf'
+];
 
 const PRECACHE_URLS = [
   './',
@@ -7,7 +13,7 @@ const PRECACHE_URLS = [
   './styles.css',
   './project-logo.png',
   './elfldr.elf',
-  './payloads/pldmgr_v0.6.6.elf',
+  './payloads/manifest.json',
   './src/main.js',
   './src/core.js',
   './src/userland.js',
@@ -37,7 +43,35 @@ const PRECACHE_URLS = [
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(PRECACHE_URLS);
+      return cache.addAll(PRECACHE_URLS).then(function () {
+        return fetch('./payloads/manifest.json', { cache: 'no-store' })
+          .then(function (response) {
+            if (!response.ok) throw new Error('Payload manifest request failed');
+            return response.json();
+          })
+          .then(function (manifest) {
+            if (!manifest || !Array.isArray(manifest.payloads)) {
+              throw new Error('Invalid payload manifest');
+            }
+
+            const payloadUrls = manifest.payloads
+              .filter(function (name) {
+                return typeof name === 'string' &&
+                  name.length > 0 &&
+                  !name.includes('/') &&
+                  !name.includes('\\') &&
+                  name.indexOf('..') === -1;
+              })
+              .map(function (name) {
+                return './payloads/' + name;
+              });
+
+            return cache.addAll(payloadUrls.length ? payloadUrls : FALLBACK_PAYLOAD_URLS);
+          })
+          .catch(function () {
+            return cache.addAll(FALLBACK_PAYLOAD_URLS);
+          });
+      });
     }).then(function () {
       return self.skipWaiting();
     })
